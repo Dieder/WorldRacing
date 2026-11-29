@@ -1,0 +1,35 @@
+import {StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+// Tier 1 Maps JavaScript API & Map Loading Level quota/auth listener
+(window as any).gm_authFailure = () => {
+  window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+};
+const origError = console.error;
+console.error = (...args: unknown[]) => {
+  origError.apply(console, args);
+  const msg = args.map((a) => String(a)).join(' ');
+  if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
+    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+  }
+};
+
+// Filter benign Google Maps Places UI Kit beta console warning
+const origWarn = console.warn;
+console.warn = (...args: any[]) => {
+  if (
+    typeof args[0] === 'string' &&
+    args[0].includes('The Place Details widget has both a content config and visual elements')
+  ) {
+    return;
+  }
+  origWarn.apply(console, args);
+};
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
